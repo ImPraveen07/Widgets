@@ -22,7 +22,7 @@ jobs:
 
       - name: Prepare web directory
         run: |
-          mkdir www
+          mkdir -p www
           cp index.html www/
 
       - name: Init & add Capacitor Android
@@ -31,6 +31,33 @@ jobs:
           npm install @capacitor/core @capacitor/cli @capacitor/android
           npx cap init "Make-A-Mess" "com.example.makeamess" --web-dir www
           npx cap add android
+          npx cap sync android
+
+      - name: Inject Make-A-Mess Native Widget
+        run: |
+          mkdir -p android/app/src/main/res/layout android/app/src/main/res/xml android/app/src/main/java/com/example/makeamess
+          cp android-widget/res/layout/widget_html.xml android/app/src/main/res/layout/
+          cp android-widget/res/xml/widget_info.xml android/app/src/main/res/xml/
+          cp android-widget/java/HtmlWidgetProvider.kt android/app/src/main/java/com/example/makeamess/
+          cp android-widget/java/HtmlWidgetPlugin.kt android/app/src/main/java/com/example/makeamess/
+
+          sed -i 's|</application>|    <receiver android:name=".HtmlWidgetProvider" android:exported="true"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info" /></receiver>\n    </application>|' android/app/src/main/AndroidManifest.xml
+
+          if [ -f android/app/src/main/java/com/example/makeamess/MainActivity.java ]; then
+            cat > android/app/src/main/java/com/example/makeamess/MainActivity.java << 'EOF'
+          package com.example.makeamess;
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(HtmlWidgetPlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          EOF
+          fi
 
       - name: Build Debug APK
         run: |
