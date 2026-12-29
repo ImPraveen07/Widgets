@@ -1,6 +1,8 @@
 name: Build Make-A-Mess APK
 
 on:
+  push:
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
@@ -20,13 +22,17 @@ jobs:
 
       - uses: android-actions/setup-android@v3
 
+      - name: Prepare web directory
+        run: |
+          mkdir www
+          cp index.html www/
+
       - name: Init & add Capacitor Android
         run: |
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init "Make-A-Mess" "com.example.makeamess" --web-dir .
+          npx cap init "Make-A-Mess" "com.example.makeamess" --web-dir www
           npx cap add android
-          npx cap sync android
 
       - name: Build Debug APK
         run: |
